@@ -130,9 +130,32 @@ def compare_hours():
         print(f"{hour:02d}시 : {count}대")
 
 
+# 7. 기능 3: 한산한 시간 추천
+def recommend_quiet_time():
+
+    print("\n===== 한산한 시간 추천 =====")
+
+    data = get_conditions()
+
+    results = []
+
+    for hour in range(24):
+        data["Hour"] = hour
+        prediction = make_prediction(data)
+
+        results.append((hour, prediction))
+
+    quiet_hour, quiet_count = min(
+        results,
+        key=lambda x: x[1]
+    )
+
+    print("\n===== 추천 결과 =====")
+    print(f"가장 한산할 것으로 예상되는 시간: {quiet_hour}시")
+    print(f"예상 대여량: {quiet_count}대")
 
 
-# 메인 메뉴
+# 8. 메인 메뉴
 while True:
 
     print("\n==============================")
@@ -140,7 +163,8 @@ while True:
     print("==============================")
     print("1. 자전거 대여량 예측")
     print("2. 시간대별 대여량 비교")
-    print("3. 프로그램 종료")
+    print("3. 한산한 시간 추천")
+    print("4. 프로그램 종료")
 
     choice = input("\n원하는 기능을 선택하세요: ")
 
@@ -151,6 +175,9 @@ while True:
         compare_hours()
 
     elif choice == "3":
+        recommend_quiet_time()
+
+    elif choice == "4":
         print("BIKE INSIGHT를 종료합니다.")
         break
 
