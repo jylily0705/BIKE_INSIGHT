@@ -3,12 +3,12 @@ import pandas as pd
 import numpy as np
 import joblib
 
-# 저장된 모델 불러오기
+# 1. 저장된 모델 불러오기
 saved_data = joblib.load("model.joblib")
 model = saved_data["model"]
 features = saved_data["features"]
 
-# 요일과 계절 변환
+# 2. 요일과 계절 변환
 weekday_dict = {
     "월요일": "Monday",
     "화요일": "Tuesday",
@@ -26,28 +26,37 @@ season_dict = {
     "겨울": "Winter"
 }
 
-# 모델 입력 데이터 생성
+# 3. 모델에 입력할 데이터 만들기
 def make_prediction(data):
+
     df = pd.DataFrame([data])
 
+    # 시간 변환
     hour = df["Hour"].iloc[0]
+
     df["Hour_sin"] = np.sin(2 * np.pi * hour / 24)
     df["Hour_cos"] = np.cos(2 * np.pi * hour / 24)
+
     df = df.drop(columns=["Hour"])
 
+    # 문자 데이터 숫자 변환
     df = pd.get_dummies(
         df,
         columns=["Weekday", "Holiday", "Seasons"]
     )
 
+    # 학습 당시의 변수 순서와 동일하게 맞추기
     df = df.reindex(columns=features, fill_value=0)
 
+    # 대여량 예측
     result = model.predict(df)[0]
+
     return max(0, round(result))
 
 
-# 날씨와 날짜 조건 입력
+# 4. 날씨와 날짜 조건 입력받기
 def get_conditions():
+
     temperature = float(input("기온(℃): "))
     humidity = float(input("습도(%): "))
     feels_like = float(input("체감온도(℃): "))
@@ -59,7 +68,8 @@ def get_conditions():
     print("월요일 / 화요일 / 수요일 / 목요일")
     print("금요일 / 토요일 / 일요일")
 
-    weekday = weekday_dict[input("요일: ")]
+    weekday = input("요일: ")
+    weekday = weekday_dict[weekday]
 
     holiday = input("공휴일인가요? (예/아니오): ")
     holiday = "Holiday" if holiday == "예" else "No Holiday"
@@ -67,7 +77,8 @@ def get_conditions():
     print("\n계절을 선택하세요.")
     print("봄 / 여름 / 가을 / 겨울")
 
-    season = season_dict[input("계절: ")]
+    season = input("계절: ")
+    season = season_dict[season]
 
     return {
         "Temperature": temperature,
@@ -80,8 +91,9 @@ def get_conditions():
     }
 
 
-# 기능 1: 자전거 대여량 예측
+# 5. 기능 1: 대여량 예측
 def predict_bikes():
+
     print("\n===== 자전거 대여량 예측 =====")
 
     data = get_conditions()
@@ -95,6 +107,52 @@ def predict_bikes():
     print(f"{hour}시 예상 자전거 대여량: {result}대")
 
 
+# 6. 기능 2: 시간대별 대여량 비교
+def compare_hours():
+
+    print("\n===== 시간대별 대여량 비교 =====")
+
+    data = get_conditions()
+
+    results = []
+
+    for hour in range(24):
+        data["Hour"] = hour
+        prediction = make_prediction(data)
+
+        results.append((hour, prediction))
+
+    results.sort(key=lambda x: x[0])
+
+    print("\n===== 시간별 예상 대여량 =====")
+
+    for hour, count in results:
+        print(f"{hour:02d}시 : {count}대")
+
+
+
+
 # 메인 메뉴
-if __name__ == "__main__":
-    predict_bikes()
+while True:
+
+    print("\n==============================")
+    print("       BIKE INSIGHT")
+    print("==============================")
+    print("1. 자전거 대여량 예측")
+    print("2. 시간대별 대여량 비교")
+    print("3. 프로그램 종료")
+
+    choice = input("\n원하는 기능을 선택하세요: ")
+
+    if choice == "1":
+        predict_bikes()
+
+    elif choice == "2":
+        compare_hours()
+
+    elif choice == "3":
+        print("BIKE INSIGHT를 종료합니다.")
+        break
+
+    else:
+        print("잘못된 선택입니다. 다시 입력해 주세요.")
